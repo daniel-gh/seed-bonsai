@@ -1,0 +1,36 @@
+# 課程資料轉換規則
+
+當使用者說「轉換課程資料」時：
+1. 執行 `python scripts/pdf2md.py`（需先有 `pymupdf`、`rapidocr-onnxruntime`，缺少時用 `python -m pip install pymupdf rapidocr-onnxruntime`）。
+2. 腳本會掃描 `./class-materials/*.pdf`，只轉換 `./knowledge/` 中尚無同名 `.md` 的新檔案（OCR，每頁一節「## 第 N 頁」）。
+3. 完成後回報新增了哪些檔案、頁數，並提醒 OCR 可能有辨識錯誤。
+- 不要修改或覆蓋既有的 `.md`（除非使用者明確要求重轉）。
+
+# 植物名牌系統（QR code → 手機植物介紹頁）
+
+專案目標：盆栽名牌（5×3 cm，植物名稱＋QR code），掃描後開啟 GitHub Pages 上的植物介紹。
+網址：`https://daniel-gh.github.io/seed-bonsai/p/<編號>/`（設定在 `config.json`）。
+
+## 目錄
+- `class-materials/` 課程 PDF（使用者放入）→ `knowledge/` OCR markdown
+- `plants/NNN-名稱.md` 單一資料來源（frontmatter 欄位＋課程原文）。**編號 NNN 即 QR 網址，一旦印出不可更改或重用**
+- `photos/` 植物照片（檔名填入 frontmatter 的 `photos`；第一張為主圖）
+- `site/`、`qr/`、`labels/` 皆為產出物，可隨時重建，不要手動編輯
+- `scripts/`：`pdf2md.py`、`draft_plants.py`、`extract_photos.py`、`review.py`、`plantlib.py`、`check.py`、`build_site.py`、`make_qr.py`、`make_labels.py`、`build_all.py`
+
+## 流程
+1. 新增課程 PDF → 使用者說「轉換課程資料」→ 依上方規則轉成 `knowledge/*.md`
+2. `python scripts/draft_plants.py` 從 knowledge 草擬新物種到 `plants/`（只新增，不覆蓋既有，編號接續）
+2b. `python scripts/extract_photos.py` 自動從 PDF 擷取每種植物「資料卡頁左邊那張圖」作為主照片，存成 `photos/<編號>.jpg` 並填入 `photos`（已有照片的略過；`--force` 覆蓋）
+3. 審核：`python scripts/review.py` 開啟本機審核頁面 http://127.0.0.1:8765 ——
+   左：植物清單與進度；中：欄位表單（有疑似 OCR 錯誤會標黃）、照片管理（可拖曳上傳／移除）、原文編輯、「已審核」勾選；右：對照原 PDF 頁面。儲存直接寫回 `plants/*.md`
+4. `python scripts/build_all.py`（預覽，含未審核）；正式上線用 `--published-only`（嚴格檢查、只輸出已審核）
+5. 部署：將 `site/` 發佈到 GitHub Pages；列印 `labels/labels.pdf`（列印選「實際大小 100%」）
+
+## 規則
+- 不要自行修改既有植物的 `id`、檔名編號；刪除植物也不要重用編號
+- 不要把 `reviewed` 改為 `true`，除非使用者明確說該植物已審核（審核頁面的勾選由使用者自己操作）
+- 新增課程 PDF 後，`extract_photos.py` 只會處理尚無照片的植物，不會動使用者已換過的照片
+- 不要擅自推送、部署或更改 `config.json` 的 `base_url`（會讓已印出的 QR 失效）
+- 已知 OCR 問題：學名常缺空格或為空；「發芽難易度」的星號會被辨識成「大學」；科別偶爾缺漏。`check.py` 會警告
+- 若 `labels/labels.pdf` 被開啟中無法覆寫，腳本會改存 `labels-HHMMSS.pdf`

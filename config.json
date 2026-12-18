@@ -1,0 +1,4 @@
+{
+  "base_url": "https://daniel-gh.github.io/seed-bonsai/",
+  "_note": "QR code 會指向 base_url + p/<編號>/。印出名牌後請勿更改此網址，否則已貼出的 QR 會失效。"
+}

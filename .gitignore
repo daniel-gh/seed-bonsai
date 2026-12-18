@@ -1,0 +1,8 @@
+# 不上傳：原始課程 PDF（體積大、可能有著作權）、OCR 中間檔、產出物與暫存
+class-materials/
+knowledge/
+labels/
+qr/
+__pycache__/
+*.pyc
+想法.txt
