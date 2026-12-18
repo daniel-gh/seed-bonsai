@@ -10,7 +10,7 @@ from build_site import parse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REQUIRED = ["id", "name", "family"]
-SUSPECT_DIFFICULTY = {"大學"}  # OCR 常把星號辨識成此類文字
+SUSPECT_DIFFICULTY = set()  # 「大學」等是課程用的難易度等級（研究所/大學/中學/小學/幼幼班），不是 OCR 錯誤
 
 
 def main():

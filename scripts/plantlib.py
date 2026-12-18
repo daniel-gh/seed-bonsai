@@ -12,7 +12,7 @@ CAND_DIR = os.path.join(ROOT, "photo-candidates")
 KEY_ORDER = ["id", "name", "aliases", "scientific_name", "family", "collect_month", "ripe_color",
              "germination", "storable", "planting", "difficulty", "source", "source_pages",
              "photos", "photo_captions", "reviewed"]
-SUSPECT_DIFFICULTY = {"大學"}
+SUSPECT_DIFFICULTY = set()  # 「大學」等為課程難易度等級，非 OCR 錯誤
 
 
 def q(s):

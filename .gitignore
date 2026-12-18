@@ -6,3 +6,5 @@ qr/
 __pycache__/
 *.pyc
 想法.txt
+site/
+審核待補清單.md
