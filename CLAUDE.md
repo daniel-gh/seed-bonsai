@@ -15,22 +15,27 @@
 - `class-materials/` 課程 PDF（使用者放入）→ `knowledge/` OCR markdown
 - `plants/NNN-名稱.md` 單一資料來源（frontmatter 欄位＋課程原文）。**編號 NNN 即 QR 網址，一旦印出不可更改或重用**
 - `photos/` 植物照片（檔名填入 frontmatter 的 `photos`；第一張為主圖）
-- `site/`、`qr/`、`labels/` 皆為產出物，可隨時重建，不要手動編輯
+- `site/`、`qr/`、`labels/` 皆為產出物，可隨時重建，不要手動編輯。`site/` 不納入 git（`.gitignore`），由 GitHub Actions 雲端建置；`class-materials/`、`knowledge/`、`qr/`、`labels/` 也不上傳
+- `.github/workflows/pages.yml` 推送到 `main` 時自動以 `build_site.py --published-only` 建置並部署；`plants/retired_ids.txt` 記錄已作廢編號
+- `審核待補清單.md` 為審核用暫存檔（不上傳）；目前 76 種（001–080，缺 42、43、45、66）皆已審核並上線
 - `scripts/`：`pdf2md.py`、`draft_plants.py`、`extract_photos.py`、`review.py`、`plantlib.py`、`check.py`、`build_site.py`、`make_qr.py`、`make_labels.py`、`build_all.py`
 
 ## 流程
 1. 新增課程 PDF → 使用者說「轉換課程資料」→ 依上方規則轉成 `knowledge/*.md`
-2. `python scripts/draft_plants.py` 從 knowledge 草擬新物種到 `plants/`（只新增，不覆蓋既有，編號接續）
+2. `python scripts/draft_plants.py` 從 knowledge 草擬新物種到 `plants/`（只新增，不覆蓋既有，編號接續；同一次執行內重名也略過）。`--refresh [--dry-run]` 用最新解析器補強「未審核」植物的空白/截斷欄位，已審核的完全不動。資料卡欄位名常被 OCR 拆成兩行（「科/別」「熟/果」），解析器會先接回；科別要完整保留亞科（如柏科杉亞科）
 2b. `python scripts/extract_photos.py` 自動從 PDF 擷取每種植物「資料卡頁左邊那張圖」作為主照片，存成 `photos/<編號>.jpg` 並填入 `photos`（已有照片的略過；`--force` 覆蓋）
 3. 審核：`python scripts/review.py` 開啟本機審核頁面 http://127.0.0.1:8765 ——
    左：植物清單與進度；中：欄位表單（有疑似 OCR 錯誤會標黃）、照片管理（可拖曳上傳／移除）、原文編輯、「已審核」勾選；右：對照原 PDF 頁面。儲存直接寫回 `plants/*.md`
 4. `python scripts/build_all.py`（預覽，含未審核）；正式上線用 `--published-only`（嚴格檢查、只輸出已審核）
-5. 部署：將 `site/` 發佈到 GitHub Pages；列印 `labels/labels.pdf`（列印選「實際大小 100%」）
+5. 部署：`git add .` → `git commit` → `git push`，Actions 自動部署到 GitHub Pages（約 1–2 分鐘）。列印 `labels/labels.pdf`（列印選「實際大小 100%」）
+   - 部署失敗時到 repo 的 Actions 看紅叉那步；若 `deploy-pages` 報「Fetching artifact metadata failed」是 GitHub 暫時性錯誤，按 Re-run all jobs 即可
+   - 換圖後線上仍是舊圖：先確認 Actions 部署成功，再考慮瀏覽器快取（圖片快取 10 分鐘）；可用 curl 比對線上檔案 md5
 
 ## 規則
 - 不要自行修改既有植物的 `id`、檔名編號；刪除植物也不要重用編號（已作廢編號記在 `plants/retired_ids.txt`，`draft_plants.py` 會避開；目前 42、43、45、66 為重複草稿已刪除）
 - 不要把 `reviewed` 改為 `true`，除非使用者明確說該植物已審核（審核頁面的勾選由使用者自己操作）
 - 新增課程 PDF 後，`extract_photos.py` 只會處理尚無照片的植物，不會動使用者已換過的照片
-- 不要擅自推送、部署或更改 `config.json` 的 `base_url`（會讓已印出的 QR 失效）
-- 已知 OCR 問題：學名常缺空格或為空；「發芽難易度」是學習階段等級（研究所/博士班/大學/學士班/大班/中學/中班/小學/幼幼班），照原文保留，不是 OCR 錯誤；科別偶爾缺漏。`check.py` 會警告
+- 不要擅自 `git push`、部署或更改 `config.json` 的 `base_url`（會讓已印出的 QR 失效）；本機 commit 要先經使用者同意
+- 已知 OCR 問題：學名常缺空格或為空（使用者決定先忽略，名牌只印中文名）；「發芽難易度」是學習階段等級（研究所/博士班/大學/學士班/大班/中學/中班/小學/幼幼班），照原文保留，不是 OCR 錯誤；有些資料卡難易度本來就空白（如黃荊、海埔姜）。`check.py` 會警告
+- 同一植物在不同週重複出現時只保留編號較小的（已刪 042/043/045/066）；名牌 PDF 驗證 QR 請用 400 dpi 解碼（300 dpi 會漏掃）
 - 若 `labels/labels.pdf` 被開啟中無法覆寫，腳本會改存 `labels-HHMMSS.pdf`
