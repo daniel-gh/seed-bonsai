@@ -23,6 +23,19 @@ def slug_name(name):
     return re.sub(r'[\\/:*?"<>|\s.]', "", name)
 
 
+def split_name(name):
+    """「毛柿（台灣黑檀）」→ ("毛柿", "台灣黑檀")。名牌大字與照片檔名都用括號前的主名稱。"""
+    m = re.match(r"^(.*?)\s*[（(](.*?)[）)]\s*$", name)
+    return (m.group(1), m.group(2)) if m else (name, "")
+
+
+def photo_filename(meta, n=None):
+    """照片檔名規則：<編號>-<名牌上的植物名稱>.jpg；同一種植物的第 2 張起為 <編號>-<名稱>-2.jpg。
+    名稱與名牌大字相同（括號內別名不放進檔名）。"""
+    base = f"{meta['id']}-{slug_name(split_name(meta['name'])[0])}"
+    return f"{base}.jpg" if not n or n == 1 else f"{base}-{n}.jpg"
+
+
 def dump(meta, body):
     keys = [k for k in KEY_ORDER if k in meta] + [k for k in meta if k not in KEY_ORDER]
     lines = ["---"]

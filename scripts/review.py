@@ -60,7 +60,7 @@ def save(pid, data):
     if "aliases" in data:
         m["aliases"] = [a.strip() for a in re.split(r"[、,，]", data["aliases"]) if a.strip()]
     if "photos" in data:
-        m["photos"] = [f for f in data["photos"] if re.fullmatch(r"[\w.\-]+", f)
+        m["photos"] = [f for f in data["photos"] if re.fullmatch(r"[\w.\-（）()]+", f)
                        and os.path.exists(os.path.join(plantlib.PHOTOS_DIR, f))]
     m["reviewed"] = bool(data.get("reviewed"))
     nbody = data.get("body", body)
@@ -77,9 +77,9 @@ def add_photo(pid, raw):
     im.thumbnail((1400, 1400))
     os.makedirs(plantlib.PHOTOS_DIR, exist_ok=True)
     n = 1
-    while os.path.exists(os.path.join(plantlib.PHOTOS_DIR, f"{pid}-{n}.jpg")):
+    while os.path.exists(os.path.join(plantlib.PHOTOS_DIR, plantlib.photo_filename(r[1], n))):
         n += 1
-    fn = f"{pid}-{n}.jpg"
+    fn = plantlib.photo_filename(r[1], n)
     im.save(os.path.join(plantlib.PHOTOS_DIR, fn), "JPEG", quality=85)
     return fn
 
@@ -126,7 +126,7 @@ async function loadList(){plants=await api('/api/plants');renderList()}
 function renderList(){const f=$('#filter').value.trim();const L=plants.filter(p=>!f||p.name.includes(f)||p.id.includes(f)||p.family.includes(f));
  const done=plants.filter(p=>p.reviewed).length;$('#count').textContent=`（已審核 ${done}/${plants.length}）`;
  $('#list').innerHTML=L.map(p=>`<div class="item ${cur&&cur.id===p.id?'sel':''}" data-id="${p.id}">
- ${p.photo?`<img src="/photos/${esc(p.photo)}">`:'<img>'}<div>${esc(p.id)} ${esc(p.name)}
+ ${p.photo?`<img src="/photos/${encodeURIComponent(p.photo)}">`:'<img>'}<div>${esc(p.id)} ${esc(p.name)}
  <small>${esc(p.family)} ・ ${p.reviewed?'<span class=ok>✓ 已審核</span>':'<span class=todo>待審核'+(p.warn?`（${p.warn} 項提醒）`:'')+'</span>'}</small></div></div>`).join('');
  document.querySelectorAll('.item').forEach(e=>e.onclick=()=>open(e.dataset.id))}
 async function open(id){if(dirty&&!confirm('尚未儲存，確定離開？'))return;cur=await api('/api/plant/'+id);dirty=false;pdfPage=cur.pdf.first;renderEdit();renderRef();renderList()}
@@ -143,7 +143,7 @@ function renderEdit(){const m=cur.meta,w=cur.warnings;
  $('#save').onclick=doSave;$('#file').onchange=e=>upload(e.target.files);
  const d=$('#drop');d.ondragover=e=>{e.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');
  d.ondrop=e=>{e.preventDefault();d.classList.remove('over');upload(e.dataTransfer.files)}}
-function renderPhotos(){$('#photos').innerHTML=(cur.meta.photos||[]).map((f,i)=>`<div class=ph><img src="/photos/${esc(f)}?t=${Date.now()}"><button data-i="${i}" title="移除">×</button></div>`).join('')||'<span style="color:var(--muted)">尚無照片</span>';
+function renderPhotos(){$('#photos').innerHTML=(cur.meta.photos||[]).map((f,i)=>`<div class=ph><img src="/photos/${encodeURIComponent(f)}?t=${Date.now()}"><button data-i="${i}" title="移除">×</button></div>`).join('')||'<span style="color:var(--muted)">尚無照片</span>';
  document.querySelectorAll('.ph button').forEach(b=>b.onclick=()=>{cur.meta.photos.splice(+b.dataset.i,1);dirty=true;renderPhotos()})}
 async function upload(files){for(const f of files){try{const r=await api('/api/plant/'+cur.id+'/photo',{method:'POST',body:f});cur.meta.photos=[...(cur.meta.photos||[]),r.file];dirty=true;renderPhotos()}catch(e){msg(e.message,1)}}}
 function msg(t,err){const m=$('#msg');m.textContent=t;m.className=err?'err':''}
@@ -189,7 +189,7 @@ class H(BaseHTTPRequestHandler):
     def route(self, method):
         if not self.local_only():
             return self.send(403, {"error": "forbidden"})
-        path = urllib.parse.urlparse(self.path).path
+        path = urllib.parse.unquote(urllib.parse.urlparse(self.path).path)
         try:
             if method == "GET":
                 if path == "/":
@@ -199,7 +199,7 @@ class H(BaseHTTPRequestHandler):
                 if m := re.fullmatch(r"/api/plant/(\d{3})", path):
                     d = detail(m.group(1))
                     return self.send(200, d) if d else self.send(404, {"error": "not found"})
-                if m := re.fullmatch(r"/photos/([\w.\-]+)", path):
+                if m := re.fullmatch(r"/photos/([\w.\-（）()]+)", path):
                     fp = os.path.join(plantlib.PHOTOS_DIR, m.group(1))
                     if not os.path.isfile(fp):
                         return self.send(404, {"error": "not found"})

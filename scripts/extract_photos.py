@@ -2,7 +2,7 @@
 
 - 資料卡頁 = plants/*.md 的 source_pages 第一頁（必要時往後找一頁）。
 - 略過重複出現在多頁的圖（課程 logo）與太小的圖；其餘取最靠左的一張。
-- 存成 photos/<編號>.jpg 並寫入 frontmatter 的 photos；已有照片的植物預設略過（--force 覆蓋）。
+- 存成 photos/<編號>-<植物名稱>.jpg 並寫入 frontmatter 的 photos；已有照片的植物預設略過（--force 覆蓋）。
 用法：python scripts/extract_photos.py [編號 ...] [--force]
 """
 import collections, io, os, sys
@@ -81,7 +81,7 @@ def extract(ids=None, force=False, log=print):
             continue
         im = to_pil(doc, img)
         im.thumbnail((MAX_SIDE, MAX_SIDE))
-        fn = f"{meta['id']}.jpg"
+        fn = plantlib.photo_filename(meta)
         im.save(os.path.join(plantlib.PHOTOS_DIR, fn), "JPEG", quality=85)
         meta["photos"] = [fn]
         open(path, "w", encoding="utf-8").write(plantlib.dump(meta, body))

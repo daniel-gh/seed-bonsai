@@ -14,16 +14,16 @@
 ## 目錄
 - `class-materials/` 課程 PDF（使用者放入）→ `knowledge/` OCR markdown
 - `plants/NNN-名稱.md` 單一資料來源（frontmatter 欄位＋課程原文）。**編號 NNN 即 QR 網址，一旦印出不可更改或重用**
-- `photos/` 植物照片（檔名填入 frontmatter 的 `photos`；第一張為主圖）
+- `photos/` 植物照片，檔名為 `<編號>-<名牌上的植物名稱>.jpg`（如 `001-中國無憂樹.jpg`；名稱帶括號時只取括號前的主名稱，與名牌大字一致，例如 `002-毛柿.jpg`；第 2 張起 `<編號>-<名稱>-2.jpg`），填入 frontmatter 的 `photos`，第一張為主圖。命名規則集中在 `plantlib.photo_filename()`；`rename_photos.py` 可把舊命名批次改名並同步 `photos` 欄位。網站上的圖片網址已做 URL 編碼
 - `site/`、`qr/`、`labels/` 皆為產出物，可隨時重建，不要手動編輯。`site/` 不納入 git（`.gitignore`），由 GitHub Actions 雲端建置；`class-materials/`、`knowledge/`、`qr/`、`labels/` 也不上傳
 - `.github/workflows/pages.yml` 推送到 `main` 時自動以 `build_site.py --published-only` 建置並部署；`plants/retired_ids.txt` 記錄已作廢編號
 - `審核待補清單.md` 為審核用暫存檔（不上傳）；目前 76 種（001–080，缺 42、43、45、66）皆已審核並上線
-- `scripts/`：`pdf2md.py`、`draft_plants.py`、`extract_photos.py`、`review.py`、`plantlib.py`、`check.py`、`build_site.py`、`make_qr.py`、`make_labels.py`、`build_all.py`
+- `scripts/`：`pdf2md.py`、`draft_plants.py`、`extract_photos.py`、`rename_photos.py`、`review.py`、`plantlib.py`、`check.py`、`build_site.py`、`make_qr.py`、`make_labels.py`、`build_all.py`
 
 ## 流程
 1. 新增課程 PDF → 使用者說「轉換課程資料」→ 依上方規則轉成 `knowledge/*.md`
 2. `python scripts/draft_plants.py` 從 knowledge 草擬新物種到 `plants/`（只新增，不覆蓋既有，編號接續；同一次執行內重名也略過）。`--refresh [--dry-run]` 用最新解析器補強「未審核」植物的空白/截斷欄位，已審核的完全不動。資料卡欄位名常被 OCR 拆成兩行（「科/別」「熟/果」），解析器會先接回；科別要完整保留亞科（如柏科杉亞科）
-2b. `python scripts/extract_photos.py` 自動從 PDF 擷取每種植物「資料卡頁左邊那張圖」作為主照片，存成 `photos/<編號>.jpg` 並填入 `photos`（已有照片的略過；`--force` 覆蓋）
+2b. `python scripts/extract_photos.py` 自動從 PDF 擷取每種植物「資料卡頁左邊那張圖」作為主照片，存成 `photos/<編號>-<名稱>.jpg` 並填入 `photos`（已有照片的略過；`--force` 覆蓋）
 3. 審核：`python scripts/review.py` 開啟本機審核頁面 http://127.0.0.1:8765 ——
    左：植物清單與進度；中：欄位表單（有疑似 OCR 錯誤會標黃）、照片管理（可拖曳上傳／移除）、原文編輯、「已審核」勾選；右：對照原 PDF 頁面。儲存直接寫回 `plants/*.md`
 4. `python scripts/build_all.py`（預覽，含未審核）；正式上線用 `--published-only`（嚴格檢查、只輸出已審核）

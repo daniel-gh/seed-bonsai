@@ -68,9 +68,7 @@ def fit_lines(font, text, width, sizes):
     return sizes[-1], two
 
 
-def split_name(name):
-    m = re.match(r"^(.*?)\s*[（(](.*?)[）)]\s*$", name)
-    return (m.group(1), m.group(2)) if m else (name, "")
+from plantlib import split_name  # noqa: E402  與照片檔名共用同一規則（括號前為名牌大字）
 
 
 def draw_label(page, font, fname, x, y, meta, base):

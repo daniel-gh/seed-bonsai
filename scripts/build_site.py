@@ -7,6 +7,7 @@
 用法：python scripts/build_site.py [--published-only]
 """
 import glob, html, json, os, re, shutil, sys
+from urllib.parse import quote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLANTS, PHOTOS, SITE = (os.path.join(ROOT, d) for d in ("plants", "photos", "site"))
@@ -150,7 +151,7 @@ def plant_page(meta, body):
     if not reviewed:
         parts.append('<div class="warn">⚠ 本頁內容尚待審核，資料可能有誤。</div>')
     for ph in meta.get("photos", []):
-        parts.append(f'<img src="../../photos/{e(ph)}" alt="{e(meta["name"])}" loading="lazy">')
+        parts.append(f'<img src="../../photos/{quote(ph)}" alt="{e(meta["name"])}" loading="lazy">')
     if card: parts.append(f'<div class="card">{card}</div>')
     if body:
         label = "課程筆記原文" if reviewed else "課程筆記原文（OCR，未整理）"
