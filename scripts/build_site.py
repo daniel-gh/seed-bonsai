@@ -33,6 +33,8 @@ img{max-width:100%;border-radius:12px;display:block;margin:12px 0}
 details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px;margin:16px 0}
 summary{cursor:pointer;color:var(--muted)}
 details pre{white-space:pre-wrap;font:inherit;font-size:.92rem;color:var(--muted)}
+details.remind{border-color:var(--accent)}details.remind summary{color:var(--accent);font-weight:600}
+details.remind pre{color:var(--text)}
 a{color:var(--accent)}
 ul.list{list-style:none;padding:0;margin:16px 0}
 ul.list li{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:10px 0}
@@ -139,6 +141,33 @@ def page(title, inner, depth, script=""):
 <body><main>{inner}</main>{script}</body></html>"""
 
 
+PAGE_SPLIT_RE = re.compile(r"(?m)^### 原第 (\d+) 頁[ \t]*$")
+REMIND_RE = re.compile(r"重點提醒")
+# 提醒頁裡對訪客沒意義的頁首/頁尾（社大名稱、DIY、頁碼）與標題行本身
+NOISE_LINE_RE = re.compile(r"^\s*(重點提醒\d*|台北市內湖社區大學.*|DIY|\d{1,3})\s*$")
+
+
+def split_body(body):
+    """把課程原文拆成 (重點提醒, 其餘原文)。
+
+    原文以「### 原第 N 頁」分頁。含「重點提醒」字樣的整頁都歸為提醒（OCR 有時把標題排在頁尾，
+    所以不能用標題位置判斷）；同一植物有多頁（如福木 重點提醒1/2/3）時依頁序合併。
+    提醒內容會去掉標題行與頁首/頁尾雜訊；其餘頁面維持原樣，不再重複顯示提醒。"""
+    parts = PAGE_SPLIT_RE.split(body)
+    pre, pages = parts[0].strip(), list(zip(parts[1::2], parts[2::2]))
+    if not pages:
+        return "", body
+    remind, rest = [], []
+    for num, text in pages:
+        if REMIND_RE.search(text):
+            lines = [l.rstrip() for l in text.strip().splitlines() if not NOISE_LINE_RE.match(l)]
+            if any(l.strip() for l in lines):
+                remind.append("\n".join(lines).strip())
+        else:
+            rest.append(f"### 原第 {num} 頁\n\n{text.strip()}")
+    return "\n\n".join(remind), "\n\n".join(([pre] if pre else []) + rest)
+
+
 def plant_page(meta, body):
     reviewed = meta.get("reviewed", False)
     rows = [("科別", "family"), ("採集月份", "collect_month"), ("熟果顏色", "ripe_color"),
@@ -153,8 +182,11 @@ def plant_page(meta, body):
     for ph in meta.get("photos", []):
         parts.append(f'<img src="../../photos/{quote(ph)}" alt="{e(meta["name"])}" loading="lazy">')
     if card: parts.append(f'<div class="card">{card}</div>')
+    remind, body = split_body(body)
+    if remind:
+        parts.append(f'<details class="remind"><summary>重點提醒</summary><pre>{e(remind)}</pre></details>')
     if body:
-        label = "課程筆記原文" if reviewed else "課程筆記原文（OCR，未整理）"
+        label = "課程資料原文" if reviewed else "課程資料原文（OCR，未整理）"
         parts.append(f'<details><summary>{label}</summary><pre>{e(body)}</pre></details>')
     parts.append(f'<footer>編號 {e(meta["id"])}</footer>')
     return page(f'{meta["name"]}｜{SITE_TITLE}', "\n".join(parts), 2)
