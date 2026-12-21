@@ -1,0 +1,253 @@
+<title>種子盆栽名牌</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="盆栽名牌專案的流程圖卡。說明從課程 PDF 轉文字、草擬植物資料、審核、建置、部署到 GitHub Pages，再列印 40×18 mm 名牌貼在盆栽上，用手機掃 QR code 看植物介紹。含名牌實際比例示意圖與掃描後的植物頁結構。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* 版面：左欄是八步驟的垂直流程（三組），右欄是名牌實際比例的示意圖＋掃描後的植物頁＋守則。 */
+:root {
+  --bg: #edf1e8;
+  --card: #f9fbf6;
+  --ink: #16241a;
+  --muted: #566a5c;
+  --line: #cbd6c4;
+  --accent: #2c7a4b;
+  --accent-soft: #dcebdc;
+  --code: #e1e9da;
+  --tag: #ffffff;
+  --tag-ink: #121612;
+  --tag-line: #8d9b90;
+  --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1711; --card: #16211a; --ink: #e5eee3; --muted: #9db2a2; --line: #2b3b30;
+    --accent: #7fcf98; --accent-soft: #1d3326; --code: #1e2c23; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1711; --card: #16211a; --ink: #e5eee3; --muted: #9db2a2; --line: #2b3b30;
+  --accent: #7fcf98; --accent-soft: #1d3326; --code: #1e2c23; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.7;
+  padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1040px; margin: 0 auto; }
+
+header { display: grid; gap: 10px; margin-bottom: 32px; }
+.eyebrow { font-size: .8rem; letter-spacing: .18em; color: var(--accent); font-weight: 700; }
+h1 { margin: 0; font-size: clamp(2.1rem, 6vw, 3.4rem); line-height: 1.12; font-weight: 900; letter-spacing: .02em; text-wrap: balance; }
+.lede { margin: 0; max-width: 34em; font-size: 1.1rem; color: var(--ink); text-wrap: pretty; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 6px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: .92rem; }
+.facts li { white-space: nowrap; }
+.facts b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.board { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+@media (max-width: 880px) { .board { grid-template-columns: minmax(0, 1fr); gap: 36px; } }
+
+/* 左欄：步驟 */
+.group + .group { margin-top: 30px; }
+.group > h2 { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; font-size: .85rem; letter-spacing: .14em; font-weight: 700; color: var(--muted); }
+.group > h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+ol.steps { list-style: none; margin: 0; padding: 0; }
+.step { position: relative; display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); column-gap: 14px; padding-bottom: 20px; }
+.step:last-child { padding-bottom: 0; }
+.step::before { content: ""; position: absolute; left: calc(1.2rem - .5px); top: 2.4rem; bottom: 0; width: 1px; background: var(--line); }
+.step:last-child::before { display: none; }
+.num { width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent); background: var(--card);
+  display: grid; place-items: center; font-weight: 700; font-variant-numeric: tabular-nums; position: relative; z-index: 1; }
+.step h3 { margin: .15rem 0 .15rem; font-size: 1.08rem; font-weight: 700; line-height: 1.4; }
+.step p { margin: 0 0 8px; color: var(--muted); font-size: .95rem; text-wrap: pretty; }
+.cmds { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+code { font-family: var(--font-mono); font-size: .8rem; background: var(--code); color: var(--ink); padding: 2px 8px; border-radius: 6px; overflow-wrap: anywhere; }
+
+.dirs { margin: 30px 0 0; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: .92rem; }
+.dirs strong { color: var(--ink); }
+
+/* 右欄 */
+.side { display: grid; gap: 22px; min-width: 0; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; min-width: 0; }
+.panel h2 { margin: 0 0 12px; font-size: .85rem; letter-spacing: .14em; font-weight: 700; color: var(--muted); }
+figure { margin: 0; }
+figure svg { display: block; width: 100%; max-width: 100%; height: auto; color: var(--ink); }
+figcaption { margin-top: 10px; font-size: .88rem; color: var(--muted); text-wrap: pretty; }
+
+.page { display: grid; gap: 8px; }
+.card { border: 1px solid var(--line); border-radius: 10px; padding: 2px 14px; background: var(--bg); }
+.row { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
+.row:last-child { border: 0; }
+.row b { flex: 0 0 5.6em; font-weight: 500; color: var(--muted); }
+.row span { min-width: 0; overflow-wrap: anywhere; }
+.row .ext { color: var(--accent); font-weight: 500; }
+.bar { border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; font-size: .92rem; color: var(--muted); background: var(--bg); }
+.bar.hi { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+
+.rules { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.rules li { font-size: .93rem; color: var(--muted); padding-top: 12px; border-top: 1px solid var(--line); text-wrap: pretty; }
+.rules li:first-child { border-top: 0; padding-top: 0; }
+.rules b { color: var(--ink); font-weight: 700; }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">專案流程圖卡</div>
+    <h1>種子盆栽名牌</h1>
+    <p class="lede">盆栽貼上一張小名牌，手機掃 QR code，就能看到這種植物的介紹。</p>
+    <ul class="facts">
+      <li><b>13</b> 週課程</li>
+      <li><b>76</b> 種植物</li>
+      <li>名牌 <b>40×18</b> mm</li>
+      <li>靜態網站，不需伺服器</li>
+    </ul>
+  </header>
+
+  <div class="board">
+    <main>
+      <section class="group" aria-labelledby="g1">
+        <h2 id="g1">整理資料</h2>
+        <ol class="steps">
+          <li class="step">
+            <span class="num">1</span>
+            <div>
+              <h3>課程 PDF 轉成文字</h3>
+              <p>有文字層的頁面直接抽取，沒有的才用 OCR。每頁一節，存成 markdown。</p>
+              <ul class="cmds"><li><code>pdf2md.py</code></li></ul>
+            </div>
+          </li>
+          <li class="step">
+            <span class="num">2</span>
+            <div>
+              <h3>草擬植物資料</h3>
+              <p>每種植物一個檔案，欄位加上課程原文。編號就是 QR 網址的一部分，印出後不可改、不可重用。</p>
+              <ul class="cmds"><li><code>draft_plants.py</code></li></ul>
+            </div>
+          </li>
+          <li class="step">
+            <span class="num">3</span>
+            <div>
+              <h3>補照片與查詢連結</h3>
+              <p>照片取自資料卡頁左邊那張圖。查詢連結只在中文名完全相同且唯一時才寫入，其餘改用名稱搜尋。</p>
+              <ul class="cmds"><li><code>extract_photos.py</code></li><li><code>taiwanflora.py --fill</code></li></ul>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <section class="group" aria-labelledby="g2">
+        <h2 id="g2">審核與上線</h2>
+        <ol class="steps">
+          <li class="step">
+            <span class="num">4</span>
+            <div>
+              <h3>人工審核</h3>
+              <p>本機審核頁面：左邊清單、中間表單、右邊對照原 PDF。勾選「已審核」的植物才會上線。</p>
+              <ul class="cmds"><li><code>review.py</code></li></ul>
+            </div>
+          </li>
+          <li class="step">
+            <span class="num">5</span>
+            <div>
+              <h3>檢查並建置</h3>
+              <p>先檢查資料，再依序產生網站、QR code 與名牌 PDF，檢查有錯就停止。</p>
+              <ul class="cmds"><li><code>build_all.py --published-only</code></li></ul>
+            </div>
+          </li>
+          <li class="step">
+            <span class="num">6</span>
+            <div>
+              <h3>推送到 GitHub</h3>
+              <p>推送後由 GitHub Actions 重新建置，約 1 到 2 分鐘發佈到 GitHub Pages。</p>
+              <ul class="cmds"><li><code>git push</code></li></ul>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <section class="group" aria-labelledby="g3">
+        <h2 id="g3">現場使用</h2>
+        <ol class="steps">
+          <li class="step">
+            <span class="num">7</span>
+            <div>
+              <h3>列印並貼上名牌</h3>
+              <p>列印時選「實際大小 100%」。QR 圖案固定約 13.5 mm，縮小名牌時只縮上下空白。</p>
+              <ul class="cmds"><li><code>make_labels.py</code></li></ul>
+            </div>
+          </li>
+          <li class="step">
+            <span class="num">8</span>
+            <div>
+              <h3>手機掃描</h3>
+              <p>掃 QR code 直接開啟該植物的頁面，不用安裝任何程式。</p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <p class="dirs"><strong>plants/</strong> 是唯一的資料來源。<strong>site/</strong>、<strong>qr/</strong>、<strong>labels/</strong> 都是產出物，隨時可以重建。</p>
+    </main>
+
+    <aside class="side">
+      <section class="panel">
+        <h2>名牌實際比例</h2>
+        <figure>
+          <svg viewBox="0 0 480 250" role="img" aria-label="40×18 mm 名牌：左邊是植物名稱與科別，右邊是 QR code，QR 圖案約 13.5 mm，上下只留很少空白">
+            <defs>
+              <marker id="dim" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+                <path d="M0 0 L0 8 M0 4 L8 4" stroke="currentColor" stroke-width="1" fill="none"/>
+              </marker>
+            </defs>
+            <!-- 尺寸線 -->
+            <line x1="30" y1="16" x2="430" y2="16" stroke="currentColor" stroke-width="1" marker-start="url(#dim)" marker-end="url(#dim)" opacity=".55"/>
+            <text x="230" y="11" text-anchor="middle" font-size="13" fill="currentColor" font-family="var(--font-mono)">40 mm</text>
+            <line x1="446" y1="34" x2="446" y2="214" stroke="currentColor" stroke-width="1" marker-start="url(#dim)" marker-end="url(#dim)" opacity=".55"/>
+            <text x="0" y="0" text-anchor="middle" font-size="13" fill="currentColor" font-family="var(--font-mono)" transform="translate(466 124) rotate(90)">18 mm</text>
+            <!-- 名牌（實體標籤：兩種主題都是白底黑字） -->
+            <rect x="30" y="34" width="400" height="180" rx="3" fill="#ffffff" stroke="#8d9b90" stroke-width="1.2" stroke-dasharray="6 5"/>
+            <text x="50" y="112" font-size="44" font-weight="900" fill="#121612" font-family="var(--font-body)">毛柿</text>
+            <text x="50" y="150" font-size="14" fill="#4a554d" font-family="var(--font-body)">台灣黑檀</text>
+            <text x="50" y="170" font-size="14" fill="#4a554d" font-family="var(--font-body)">柿樹科</text>
+            <!-- QR：外框 16.8 mm 含安靜區，圖案 13.5 mm -->
+            <rect x="247" y="40" width="168" height="168" fill="#ffffff"/>
+            <path d="M263.39 56.39h28.68v4.10h-28.68zM300.27 56.39h4.10v4.10h-4.10zM312.56 56.39h8.20v4.10h-8.20zM337.15 56.39h16.39v4.10h-16.39zM357.63 56.39h4.10v4.10h-4.10zM369.93 56.39h28.68v4.10h-28.68zM263.39 60.49h4.10v4.10h-4.10zM287.98 60.49h4.10v4.10h-4.10zM296.17 60.49h16.39v4.10h-16.39zM320.76 60.49h4.10v4.10h-4.10zM328.95 60.49h4.10v4.10h-4.10zM345.34 60.49h8.20v4.10h-8.20zM357.63 60.49h8.20v4.10h-8.20zM369.93 60.49h4.10v4.10h-4.10zM394.51 60.49h4.10v4.10h-4.10zM263.39 64.59h4.10v4.10h-4.10zM271.59 64.59h12.29v4.10h-12.29zM287.98 64.59h4.10v4.10h-4.10zM296.17 64.59h12.29v4.10h-12.29zM316.66 64.59h8.20v4.10h-8.20zM341.24 64.59h8.20v4.10h-8.20zM361.73 64.59h4.10v4.10h-4.10zM369.93 64.59h4.10v4.10h-4.10zM378.12 64.59h12.29v4.10h-12.29zM394.51 64.59h4.10v4.10h-4.10zM263.39 68.68h4.10v4.10h-4.10zM271.59 68.68h12.29v4.10h-12.29zM287.98 68.68h4.10v4.10h-4.10zM300.27 68.68h8.20v4.10h-8.20zM316.66 68.68h4.10v4.10h-4.10zM328.95 68.68h12.29v4.10h-12.29zM345.34 68.68h4.10v4.10h-4.10zM353.54 68.68h4.10v4.10h-4.10zM369.93 68.68h4.10v4.10h-4.10zM378.12 68.68h12.29v4.10h-12.29zM394.51 68.68h4.10v4.10h-4.10zM263.39 72.78h4.10v4.10h-4.10zM271.59 72.78h12.29v4.10h-12.29zM287.98 72.78h4.10v4.10h-4.10zM300.27 72.78h4.10v4.10h-4.10zM312.56 72.78h12.29v4.10h-12.29zM328.95 72.78h4.10v4.10h-4.10zM341.24 72.78h12.29v4.10h-12.29zM361.73 72.78h4.10v4.10h-4.10zM369.93 72.78h4.10v4.10h-4.10zM378.12 72.78h12.29v4.10h-12.29zM394.51 72.78h4.10v4.10h-4.10zM263.39 76.88h4.10v4.10h-4.10zM287.98 76.88h4.10v4.10h-4.10zM304.37 76.88h12.29v4.10h-12.29zM320.76 76.88h12.29v4.10h-12.29zM341.24 76.88h4.10v4.10h-4.10zM369.93 76.88h4.10v4.10h-4.10zM394.51 76.88h4.10v4.10h-4.10zM263.39 80.98h28.68v4.10h-28.68zM296.17 80.98h4.10v4.10h-4.10zM304.37 80.98h4.10v4.10h-4.10zM312.56 80.98h4.10v4.10h-4.10zM320.76 80.98h4.10v4.10h-4.10zM328.95 80.98h4.10v4.10h-4.10zM337.15 80.98h4.10v4.10h-4.10zM345.34 80.98h4.10v4.10h-4.10zM353.54 80.98h4.10v4.10h-4.10zM361.73 80.98h4.10v4.10h-4.10zM369.93 80.98h28.68v4.10h-28.68zM308.46 85.07h4.10v4.10h-4.10zM328.95 85.07h8.20v4.10h-8.20zM345.34 85.07h4.10v4.10h-4.10zM361.73 85.07h4.10v4.10h-4.10zM267.49 89.17h12.29v4.10h-12.29zM283.88 89.17h8.20v4.10h-8.20zM300.27 89.17h4.10v4.10h-4.10zM308.46 89.17h4.10v4.10h-4.10zM324.85 89.17h36.88v4.10h-36.88zM386.32 89.17h8.20v4.10h-8.20zM263.39 93.27h4.10v4.10h-4.10zM275.68 93.27h8.20v4.10h-8.20zM292.07 93.27h12.29v4.10h-12.29zM308.46 93.27h4.10v4.10h-4.10zM324.85 93.27h4.10v4.10h-4.10zM333.05 93.27h4.10v4.10h-4.10zM341.24 93.27h12.29v4.10h-12.29zM357.63 93.27h4.10v4.10h-4.10zM369.93 93.27h8.20v4.10h-8.20zM382.22 93.27h8.20v4.10h-8.20zM394.51 93.27h4.10v4.10h-4.10zM275.68 97.37h4.10v4.10h-4.10zM283.88 97.37h8.20v4.10h-8.20zM312.56 97.37h4.10v4.10h-4.10zM320.76 97.37h8.20v4.10h-8.20zM337.15 97.37h4.10v4.10h-4.10zM357.63 97.37h28.68v4.10h-28.68zM390.41 97.37h8.20v4.10h-8.20zM263.39 101.46h4.10v4.10h-4.10zM275.68 101.46h12.29v4.10h-12.29zM296.17 101.46h4.10v4.10h-4.10zM304.37 101.46h4.10v4.10h-4.10zM312.56 101.46h8.20v4.10h-8.20zM324.85 101.46h4.10v4.10h-4.10zM337.15 101.46h8.20v4.10h-8.20zM374.02 101.46h4.10v4.10h-4.10zM382.22 101.46h4.10v4.10h-4.10zM390.41 101.46h8.20v4.10h-8.20zM283.88 105.56h8.20v4.10h-8.20zM296.17 105.56h4.10v4.10h-4.10zM308.46 105.56h4.10v4.10h-4.10zM324.85 105.56h8.20v4.10h-8.20zM337.15 105.56h12.29v4.10h-12.29zM353.54 105.56h16.39v4.10h-16.39zM374.02 105.56h12.29v4.10h-12.29zM390.41 105.56h8.20v4.10h-8.20zM267.49 109.66h4.10v4.10h-4.10zM275.68 109.66h4.10v4.10h-4.10zM300.27 109.66h4.10v4.10h-4.10zM308.46 109.66h16.39v4.10h-16.39zM328.95 109.66h4.10v4.10h-4.10zM341.24 109.66h12.29v4.10h-12.29zM361.73 109.66h4.10v4.10h-4.10zM374.02 109.66h4.10v4.10h-4.10zM382.22 109.66h12.29v4.10h-12.29zM263.39 113.76h12.29v4.10h-12.29zM279.78 113.76h12.29v4.10h-12.29zM296.17 113.76h4.10v4.10h-4.10zM304.37 113.76h4.10v4.10h-4.10zM341.24 113.76h4.10v4.10h-4.10zM361.73 113.76h4.10v4.10h-4.10zM369.93 113.76h16.39v4.10h-16.39zM263.39 117.85h8.20v4.10h-8.20zM275.68 117.85h8.20v4.10h-8.20zM296.17 117.85h12.29v4.10h-12.29zM312.56 117.85h12.29v4.10h-12.29zM328.95 117.85h8.20v4.10h-8.20zM349.44 117.85h12.29v4.10h-12.29zM365.83 117.85h8.20v4.10h-8.20zM382.22 117.85h8.20v4.10h-8.20zM275.68 121.95h8.20v4.10h-8.20zM287.98 121.95h4.10v4.10h-4.10zM300.27 121.95h4.10v4.10h-4.10zM312.56 121.95h8.20v4.10h-8.20zM345.34 121.95h12.29v4.10h-12.29zM365.83 121.95h8.20v4.10h-8.20zM378.12 121.95h12.29v4.10h-12.29zM263.39 126.05h4.10v4.10h-4.10zM271.59 126.05h4.10v4.10h-4.10zM300.27 126.05h4.10v4.10h-4.10zM308.46 126.05h28.68v4.10h-28.68zM345.34 126.05h28.68v4.10h-28.68zM378.12 126.05h8.20v4.10h-8.20zM390.41 126.05h8.20v4.10h-8.20zM267.49 130.15h8.20v4.10h-8.20zM287.98 130.15h28.68v4.10h-28.68zM320.76 130.15h8.20v4.10h-8.20zM337.15 130.15h4.10v4.10h-4.10zM345.34 130.15h8.20v4.10h-8.20zM361.73 130.15h8.20v4.10h-8.20zM374.02 130.15h8.20v4.10h-8.20zM386.32 130.15h4.10v4.10h-4.10zM279.78 134.24h4.10v4.10h-4.10zM300.27 134.24h4.10v4.10h-4.10zM312.56 134.24h4.10v4.10h-4.10zM328.95 134.24h4.10v4.10h-4.10zM337.15 134.24h8.20v4.10h-8.20zM353.54 134.24h4.10v4.10h-4.10zM361.73 134.24h4.10v4.10h-4.10zM369.93 134.24h4.10v4.10h-4.10zM378.12 134.24h4.10v4.10h-4.10zM263.39 138.34h8.20v4.10h-8.20zM279.78 138.34h4.10v4.10h-4.10zM287.98 138.34h20.49v4.10h-20.49zM316.66 138.34h4.10v4.10h-4.10zM324.85 138.34h4.10v4.10h-4.10zM333.05 138.34h28.68v4.10h-28.68zM365.83 138.34h4.10v4.10h-4.10zM382.22 138.34h12.29v4.10h-12.29zM263.39 142.44h4.10v4.10h-4.10zM271.59 142.44h4.10v4.10h-4.10zM292.07 142.44h4.10v4.10h-4.10zM312.56 142.44h20.49v4.10h-20.49zM341.24 142.44h4.10v4.10h-4.10zM349.44 142.44h4.10v4.10h-4.10zM357.63 142.44h4.10v4.10h-4.10zM369.93 142.44h4.10v4.10h-4.10zM382.22 142.44h4.10v4.10h-4.10zM394.51 142.44h4.10v4.10h-4.10zM275.68 146.54h20.49v4.10h-20.49zM300.27 146.54h4.10v4.10h-4.10zM308.46 146.54h12.29v4.10h-12.29zM324.85 146.54h8.20v4.10h-8.20zM337.15 146.54h4.10v4.10h-4.10zM349.44 146.54h12.29v4.10h-12.29zM365.83 146.54h16.39v4.10h-16.39zM386.32 146.54h12.29v4.10h-12.29zM267.49 150.63h8.20v4.10h-8.20zM279.78 150.63h8.20v4.10h-8.20zM296.17 150.63h20.49v4.10h-20.49zM333.05 150.63h4.10v4.10h-4.10zM345.34 150.63h4.10v4.10h-4.10zM357.63 150.63h4.10v4.10h-4.10zM365.83 150.63h4.10v4.10h-4.10zM378.12 150.63h4.10v4.10h-4.10zM390.41 150.63h8.20v4.10h-8.20zM263.39 154.73h4.10v4.10h-4.10zM271.59 154.73h12.29v4.10h-12.29zM287.98 154.73h4.10v4.10h-4.10zM296.17 154.73h4.10v4.10h-4.10zM304.37 154.73h4.10v4.10h-4.10zM320.76 154.73h8.20v4.10h-8.20zM333.05 154.73h12.29v4.10h-12.29zM353.54 154.73h4.10v4.10h-4.10zM361.73 154.73h20.49v4.10h-20.49zM390.41 154.73h8.20v4.10h-8.20zM296.17 158.83h8.20v4.10h-8.20zM316.66 158.83h8.20v4.10h-8.20zM333.05 158.83h4.10v4.10h-4.10zM341.24 158.83h4.10v4.10h-4.10zM349.44 158.83h4.10v4.10h-4.10zM357.63 158.83h8.20v4.10h-8.20zM378.12 158.83h8.20v4.10h-8.20zM263.39 162.93h28.68v4.10h-28.68zM304.37 162.93h4.10v4.10h-4.10zM312.56 162.93h4.10v4.10h-4.10zM324.85 162.93h8.20v4.10h-8.20zM337.15 162.93h8.20v4.10h-8.20zM349.44 162.93h4.10v4.10h-4.10zM357.63 162.93h8.20v4.10h-8.20zM369.93 162.93h4.10v4.10h-4.10zM378.12 162.93h4.10v4.10h-4.10zM263.39 167.02h4.10v4.10h-4.10zM287.98 167.02h4.10v4.10h-4.10zM296.17 167.02h4.10v4.10h-4.10zM308.46 167.02h4.10v4.10h-4.10zM320.76 167.02h12.29v4.10h-12.29zM337.15 167.02h28.68v4.10h-28.68zM378.12 167.02h16.39v4.10h-16.39zM263.39 171.12h4.10v4.10h-4.10zM271.59 171.12h12.29v4.10h-12.29zM287.98 171.12h4.10v4.10h-4.10zM304.37 171.12h8.20v4.10h-8.20zM316.66 171.12h16.39v4.10h-16.39zM341.24 171.12h40.98v4.10h-40.98zM386.32 171.12h12.29v4.10h-12.29zM263.39 175.22h4.10v4.10h-4.10zM271.59 175.22h12.29v4.10h-12.29zM287.98 175.22h4.10v4.10h-4.10zM296.17 175.22h4.10v4.10h-4.10zM304.37 175.22h4.10v4.10h-4.10zM312.56 175.22h8.20v4.10h-8.20zM324.85 175.22h4.10v4.10h-4.10zM337.15 175.22h4.10v4.10h-4.10zM349.44 175.22h4.10v4.10h-4.10zM357.63 175.22h4.10v4.10h-4.10zM374.02 175.22h4.10v4.10h-4.10zM382.22 175.22h16.39v4.10h-16.39zM263.39 179.32h4.10v4.10h-4.10zM271.59 179.32h12.29v4.10h-12.29zM287.98 179.32h4.10v4.10h-4.10zM296.17 179.32h8.20v4.10h-8.20zM308.46 179.32h24.59v4.10h-24.59zM337.15 179.32h4.10v4.10h-4.10zM349.44 179.32h4.10v4.10h-4.10zM361.73 179.32h4.10v4.10h-4.10zM369.93 179.32h8.20v4.10h-8.20zM382.22 179.32h4.10v4.10h-4.10zM263.39 183.41h4.10v4.10h-4.10zM287.98 183.41h4.10v4.10h-4.10zM296.17 183.41h24.59v4.10h-24.59zM328.95 183.41h4.10v4.10h-4.10zM337.15 183.41h4.10v4.10h-4.10zM345.34 183.41h4.10v4.10h-4.10zM357.63 183.41h12.29v4.10h-12.29zM374.02 183.41h8.20v4.10h-8.20zM394.51 183.41h4.10v4.10h-4.10zM263.39 187.51h28.68v4.10h-28.68zM300.27 187.51h4.10v4.10h-4.10zM320.76 187.51h4.10v4.10h-4.10zM333.05 187.51h4.10v4.10h-4.10zM341.24 187.51h4.10v4.10h-4.10zM349.44 187.51h12.29v4.10h-12.29zM378.12 187.51h12.29v4.10h-12.29z" fill="#121612"/>
+            <rect x="247" y="40" width="168" height="168" fill="none" stroke="#2c7a4b" stroke-width="1" stroke-dasharray="3 3"/>
+            <text x="331" y="232" text-anchor="middle" font-size="12" fill="currentColor" font-family="var(--font-mono)" opacity=".75">QR 圖案約 13.5 mm</text>
+          </svg>
+          <figcaption>虛線是裁切線，綠色虛框是 QR 含安靜區的範圍，上下各只剩約 0.6 mm。圖中是毛柿（002）的真實 QR。</figcaption>
+        </figure>
+      </section>
+
+      <section class="panel">
+        <h2>掃描後看到的植物頁</h2>
+        <div class="page">
+          <div class="card">
+            <div class="row"><b>科別</b><span>柿樹科</span></div>
+            <div class="row"><b>採集月份</b><span>8月-9月</span></div>
+            <div class="row"><b>熟果顏色</b><span>紅色（掉在地上的）</span></div>
+            <div class="row"><b>查詢學名</b><span class="ext">台灣植物資訊整合查詢系統 ↗</span></div>
+          </div>
+          <div class="bar hi">▸ 重點提醒</div>
+          <div class="bar">▸ 課程資料原文</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>不能動的事</h2>
+        <ul class="rules">
+          <li><b>編號就是網址。</b>001 到 080 已使用，42、43、45、66 作廢，之後都不再使用。</li>
+          <li><b>網址前綴印出後不改。</b>前綴設在 config.json，改了已貼出的 QR 就失效。</li>
+          <li><b>推送前先確認。</b>只有推送才會更新線上網站，本機建置不影響線上。</li>
+          <li><b>不自動填學名。</b>查詢站約三成查無，改附外部查詢連結讓讀者自己查。</li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+</div>
