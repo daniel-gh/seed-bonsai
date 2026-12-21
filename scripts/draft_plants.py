@@ -123,8 +123,11 @@ def render(idx, sp):
     lines += [f"source: {q(sp['source'])}", f"source_pages: [{sp['pages'][0]}, {sp['pages'][-1]}]",
               "photos: []", "reviewed: false", "---", "",
               "<!-- 以下為課程筆記 OCR 原文，請審核後改寫成給訪客看的介紹，並把 reviewed 改為 true -->", ""]
+    import plantlib
     for num, body in sp["body_pages"]:
-        lines += [f"### 原第 {num} 頁", "", body, ""]
+        body = plantlib.strip_footer(body)  # 投影片頁尾（黑字壓黑底的隱形文字）對訪客是雜訊
+        if body:
+            lines += [f"### 原第 {num} 頁", "", body, ""]
     return "\n".join(lines)
 
 

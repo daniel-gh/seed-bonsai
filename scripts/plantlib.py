@@ -2,7 +2,7 @@
 import glob, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from build_site import parse  # noqa: E402
+from build_site import parse, strip_footer, FOOTER_RE  # noqa: E402  頁尾規則定義在 build_site（避免循環匯入）
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLANTS_DIR = os.path.join(ROOT, "plants")

@@ -27,10 +27,10 @@ h1{font-size:1.9rem;line-height:1.3;margin:.2em 0 .1em}
 h2{font-size:1.1rem;margin:1.6em 0 .4em;color:var(--accent)}
 .sci{color:var(--muted);font-style:italic;margin:0}
 .alias{color:var(--muted);margin:.3em 0 0}
-.ext{margin:16px 0 0;font-size:.95rem}.ext a{display:inline-block;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);text-decoration:none}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 16px;margin:16px 0}
 .row{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border:0}.row b{flex:0 0 6.5em;color:var(--muted);font-weight:500}
+.row span{min-width:0;overflow-wrap:anywhere}.row a{text-decoration:none}
 .warn{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 14px;font-size:.92rem;margin:14px 0}
 img{max-width:100%;border-radius:12px;display:block;margin:12px 0}
 details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px;margin:16px 0}
@@ -144,6 +144,21 @@ def page(title, inner, depth, script=""):
 <body><main>{inner}</main>{script}</body></html>"""
 
 
+# 課程投影片每頁底部有「台北市內湖社區大學我是綠手指種子盆栽DIY」＋頁碼：黑字壓黑底，肉眼看不見，
+# 但存在於 PDF 文字層，會被抽取出來。OCR/抽取可能在任何位置斷行，所以逐字允許中間有空白或換行。
+_FOOTER_TEXT = "台北市內湖社區大學我是綠手指種子盆栽DIY"
+FOOTER_RE = re.compile(r"[ \t]*" + r"\s*".join(re.escape(c) for c in _FOOTER_TEXT)
+                       + r"[ \t]*(?:\n[ \t]*\d{1,3}[ \t]*(?=\n|$))?", re.M)
+_EMPTY_SECTION_RE = re.compile(r"(?m)^### 原第 \d+ 頁[ \t]*\n(?:[ \t]*\n)*(?=### 原第 |\Z)")
+
+
+def strip_footer(text):
+    """去掉投影片頁尾（含緊接的頁碼）與因此變空的「### 原第 N 頁」小節。"""
+    out = FOOTER_RE.sub("", text)
+    out = _EMPTY_SECTION_RE.sub("", out + "\n")
+    return re.sub(r"\n{3,}", "\n\n", out).strip()
+
+
 PAGE_SPLIT_RE = re.compile(r"(?m)^### 原第 (\d+) 頁[ \t]*$")
 REMIND_RE = re.compile(r"重點提醒")
 # 提醒頁裡對訪客沒意義的頁首/頁尾（社大名稱、DIY、頁碼）與標題行本身
@@ -156,6 +171,7 @@ def split_body(body):
     原文以「### 原第 N 頁」分頁。含「重點提醒」字樣的整頁都歸為提醒（OCR 有時把標題排在頁尾，
     所以不能用標題位置判斷）；同一植物有多頁（如福木 重點提醒1/2/3）時依頁序合併。
     提醒內容會去掉標題行與頁首/頁尾雜訊；其餘頁面維持原樣，不再重複顯示提醒。"""
+    body = strip_footer(body)  # 保險：即使資料檔仍含投影片頁尾，網頁也不顯示
     parts = PAGE_SPLIT_RE.split(body)
     pre, pages = parts[0].strip(), list(zip(parts[1::2], parts[2::2]))
     if not pages:
@@ -171,17 +187,18 @@ def split_body(body):
     return "\n\n".join(remind), "\n\n".join(([pre] if pre else []) + rest)
 
 
-def lookup_link(meta):
-    """外部查詢連結（台灣植物資訊整合查詢系統）。有物種專屬頁就直接連過去；
-    查無或多筆同名時退回「用名稱搜尋」，文字不同，讓使用者知道可能要自己挑。"""
+def lookup_row(meta):
+    """資料卡最後一列：外部查詢連結（台灣植物資訊整合查詢系統）。
+    有物種專屬頁就直接連過去；查無或多筆同名時退回「用名稱搜尋」，文字不同，讓使用者知道可能要自己挑。"""
     url = (meta.get("taiwanflora_url") or "").strip()
     if url.startswith(TAIWANFLORA + "/"):
-        href, label = url, "到「台灣植物資訊整合查詢系統」查看這個物種（學名、分布等）"
+        href, label = url, "台灣植物資訊整合查詢系統"
     else:
         main = re.sub(r"\s*[（(].*?[）)]\s*$", "", meta["name"])
         href = f"{TAIWANFLORA}/search/1/{quote(main)}"
-        label = "到「台灣植物資訊整合查詢系統」用名稱搜尋"
-    return (f'<p class="ext"><a href="{e(href)}" target="_blank" rel="noopener noreferrer">{label} ↗</a></p>')
+        label = "台灣植物資訊整合查詢系統（名稱搜尋）"
+    return (f'<div class="row"><b>查詢學名</b><span><a href="{e(href)}" target="_blank" '
+            f'rel="noopener noreferrer">{label} ↗</a></span></div>')
 
 
 def plant_page(meta, body):
@@ -197,14 +214,14 @@ def plant_page(meta, body):
         parts.append('<div class="warn">⚠ 本頁內容尚待審核，資料可能有誤。</div>')
     for ph in meta.get("photos", []):
         parts.append(f'<img src="../../photos/{quote(ph)}" alt="{e(meta["name"])}" loading="lazy">')
-    if card: parts.append(f'<div class="card">{card}</div>')
+    card += lookup_row(meta)  # 外部查詢連結作為資料卡的最後一列
+    parts.append(f'<div class="card">{card}</div>')
     remind, body = split_body(body)
     if remind:
         parts.append(f'<details class="remind"><summary>重點提醒</summary><pre>{e(remind)}</pre></details>')
-    if body:
+    if body:  # 課程資料原文放在所有內容區塊的最後（頁尾編號之前），展開時才不會把連結推到很下面
         label = "課程資料原文" if reviewed else "課程資料原文（OCR，未整理）"
         parts.append(f'<details><summary>{label}</summary><pre>{e(body)}</pre></details>')
-    parts.append(lookup_link(meta))  # 外部查詢連結放在「課程資料原文」之後
     parts.append(f'<footer>編號 {e(meta["id"])}</footer>')
     return page(f'{meta["name"]}｜{SITE_TITLE}', "\n".join(parts), 2)
 
