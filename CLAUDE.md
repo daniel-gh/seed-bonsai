@@ -9,7 +9,7 @@
 # 植物名牌系統（QR code → 手機植物介紹頁）
 
 專案目標：盆栽名牌（預設 4×1.8 cm＝40×18 mm，植物名稱＋QR code），掃描後開啟 GitHub Pages 上的植物介紹。
-網址：`https://daniel-gh.github.io/seed-bonsai/p/<編號>/`（設定在 `config.json`）。
+網址格式：`<base_url>p/<編號>/`，`base_url` 設定在 `config.json`（不要在此檔寫入實際網址或帳號）。
 
 ## 目錄
 - `class-materials/` 課程 PDF（使用者放入）→ `knowledge/` OCR markdown
