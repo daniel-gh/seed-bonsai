@@ -9,6 +9,8 @@
 import glob, html, json, os, re, shutil, sys
 from urllib.parse import quote
 
+TAIWANFLORA = "https://tai2.ntu.edu.tw"  # 台灣植物資訊整合查詢系統
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLANTS, PHOTOS, SITE = (os.path.join(ROOT, d) for d in ("plants", "photos", "site"))
 SITE_TITLE = "盆栽植物圖鑑"
@@ -25,6 +27,7 @@ h1{font-size:1.9rem;line-height:1.3;margin:.2em 0 .1em}
 h2{font-size:1.1rem;margin:1.6em 0 .4em;color:var(--accent)}
 .sci{color:var(--muted);font-style:italic;margin:0}
 .alias{color:var(--muted);margin:.3em 0 0}
+.ext{margin:16px 0 0;font-size:.95rem}.ext a{display:inline-block;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);text-decoration:none}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 16px;margin:16px 0}
 .row{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border:0}.row b{flex:0 0 6.5em;color:var(--muted);font-weight:500}
@@ -168,6 +171,19 @@ def split_body(body):
     return "\n\n".join(remind), "\n\n".join(([pre] if pre else []) + rest)
 
 
+def lookup_link(meta):
+    """外部查詢連結（台灣植物資訊整合查詢系統）。有物種專屬頁就直接連過去；
+    查無或多筆同名時退回「用名稱搜尋」，文字不同，讓使用者知道可能要自己挑。"""
+    url = (meta.get("taiwanflora_url") or "").strip()
+    if url.startswith(TAIWANFLORA + "/"):
+        href, label = url, "到「台灣植物資訊整合查詢系統」查看這個物種（學名、分布等）"
+    else:
+        main = re.sub(r"\s*[（(].*?[）)]\s*$", "", meta["name"])
+        href = f"{TAIWANFLORA}/search/1/{quote(main)}"
+        label = "到「台灣植物資訊整合查詢系統」用名稱搜尋"
+    return (f'<p class="ext"><a href="{e(href)}" target="_blank" rel="noopener noreferrer">{label} ↗</a></p>')
+
+
 def plant_page(meta, body):
     reviewed = meta.get("reviewed", False)
     rows = [("科別", "family"), ("採集月份", "collect_month"), ("熟果顏色", "ripe_color"),
@@ -175,7 +191,7 @@ def plant_page(meta, body):
             ("種子可保存", "storable")]
     card = "".join(f'<div class="row"><b>{l}</b><span>{e(meta[k])}</span></div>' for l, k in rows if meta.get(k))
     parts = [f'<p><a href="../../">← 全部植物</a></p><h1>{e(meta["name"])}</h1>']
-    if meta.get("scientific_name"): parts.append(f'<p class="sci">{e(meta["scientific_name"])}</p>')
+    # 學名不顯示（使用者決定）；資料檔的 scientific_name 欄位保留不刪
     if meta.get("aliases"): parts.append(f'<p class="alias">別名：{e("、".join(meta["aliases"]))}</p>')
     if not reviewed:
         parts.append('<div class="warn">⚠ 本頁內容尚待審核，資料可能有誤。</div>')
@@ -188,6 +204,7 @@ def plant_page(meta, body):
     if body:
         label = "課程資料原文" if reviewed else "課程資料原文（OCR，未整理）"
         parts.append(f'<details><summary>{label}</summary><pre>{e(body)}</pre></details>')
+    parts.append(lookup_link(meta))  # 外部查詢連結放在「課程資料原文」之後
     parts.append(f'<footer>編號 {e(meta["id"])}</footer>')
     return page(f'{meta["name"]}｜{SITE_TITLE}', "\n".join(parts), 2)
 
@@ -226,7 +243,7 @@ def main():
                            for k in range(1, total + 1))
             nav = f'<nav class="pager" id="pager">{prev}<span class="nums">{nums}</span>{nxt}</nav>'
         data = json.dumps([{"id": m["id"], "name": m["name"], "alias": "、".join(m.get("aliases", [])),
-                            "family": m.get("family", ""), "sci": m.get("scientific_name", ""),
+                            "family": m.get("family", ""), "sci": "",
                             "rev": bool(m.get("reviewed")), "href": f'{up}p/{m["id"]}/'}
                            for m, _ in plants], ensure_ascii=False).replace("</", "<\\/")
         script = "<script>" + SEARCH_JS.replace("__DATA__", data) + "</script>"

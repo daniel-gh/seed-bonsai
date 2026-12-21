@@ -55,11 +55,6 @@ def main():
         for ph in meta.get("photos", []):
             if not os.path.exists(os.path.join(ROOT, "photos", ph)):
                 err(fn, f"找不到照片 photos/{ph}")
-        sci = meta.get("scientific_name", "")
-        if not sci:
-            warn(fn, "學名為空")
-        elif " " not in sci.strip():
-            warn(fn, f"學名疑似 OCR 亂碼（無空格）：{sci}")
         if meta.get("difficulty") in SUSPECT_DIFFICULTY:
             warn(fn, f"發芽難易度「{meta['difficulty']}」疑似 OCR 誤判")
         if not meta.get("reviewed"):

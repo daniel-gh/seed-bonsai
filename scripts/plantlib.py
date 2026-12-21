@@ -10,7 +10,7 @@ PHOTOS_DIR = os.path.join(ROOT, "photos")
 CAND_DIR = os.path.join(ROOT, "photo-candidates")
 
 KEY_ORDER = ["id", "name", "aliases", "scientific_name", "family", "collect_month", "ripe_color",
-             "germination", "storable", "planting", "difficulty", "source", "source_pages",
+             "germination", "storable", "planting", "difficulty", "taiwanflora_url", "source", "source_pages",
              "photos", "photo_captions", "reviewed"]
 SUSPECT_DIFFICULTY = set()  # 「大學」等為課程難易度等級，非 OCR 錯誤
 
@@ -73,11 +73,6 @@ def field_warnings(meta):
     w = {}
     if not meta.get("family"):
         w["family"] = "科別為空"
-    sci = meta.get("scientific_name", "")
-    if not sci:
-        w["scientific_name"] = "學名為空，請補上"
-    elif " " not in sci.strip():
-        w["scientific_name"] = "學名疑似 OCR 亂碼（缺空格），請修正"
     if meta.get("difficulty") in SUSPECT_DIFFICULTY:
         w["difficulty"] = "疑似 OCR 把星號誤判成「大學」，請對照 PDF 修正"
     if not meta.get("photos"):

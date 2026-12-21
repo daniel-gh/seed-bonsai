@@ -114,9 +114,7 @@ def draw_label(page, font, fname, x, y, meta, base, L):
     size, lines = fit_lines(font, main, text_w, L.sizes)
     lh = size * 1.25
     infos = [extra] if extra else []
-    # OCR 常吃掉學名的空格；沒有空格的視為亂碼，不印
-    if " " in meta.get("scientific_name", "").strip():
-        infos.append(meta["scientific_name"])
+    # 學名不印在名牌上（使用者決定）；資料檔的 scientific_name 欄位保留不刪
     if meta.get("family"):
         infos.append(meta["family"])
     small = L.small

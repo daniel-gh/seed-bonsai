@@ -14,8 +14,9 @@ import plantlib  # noqa: E402
 
 ROOT = plantlib.ROOT
 PORT = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else 8765
-EDIT_FIELDS = ["name", "scientific_name", "family", "collect_month", "ripe_color",
-               "germination", "storable", "planting", "difficulty"]
+EDIT_FIELDS = ["name", "family", "collect_month", "ripe_color",
+               "germination", "storable", "planting", "difficulty", "taiwanflora_url"]
+TAIWANFLORA = "https://tai2.ntu.edu.tw/"  # 外部查詢連結只接受此網站
 _docs = {}
 
 
@@ -55,6 +56,9 @@ def save(pid, data):
     for k in EDIT_FIELDS:
         if k in data:
             m[k] = str(data[k]).strip()
+    url = m.get("taiwanflora_url", "")
+    if url and not url.startswith(TAIWANFLORA):
+        raise ValueError("外部查詢連結必須是 https://tai2.ntu.edu.tw/ 開頭的網址（或留空）")
     if not m.get("name"):
         raise ValueError("名稱不能空白")
     if "aliases" in data:
@@ -102,6 +106,7 @@ label{display:block;margin:10px 0 2px;color:var(--muted);font-size:.85rem}
 input[type=text],textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font:inherit}
 input.warn,textarea.warn{background:var(--warn);border-color:var(--warnt)}
 .hint{color:var(--warnt);font-size:.8rem;margin-top:2px}
+.ext{margin:12px 0 4px;font-size:.88rem}.ext a{color:var(--accent)}
 textarea{min-height:240px;font-size:.85rem}
 .photos{display:flex;gap:8px;flex-wrap:wrap}.ph{position:relative}.ph img{height:110px;border-radius:8px;display:block}
 .ph button{position:absolute;top:2px;right:2px;border:0;background:#000a;color:#fff;border-radius:50%;width:22px;height:22px;cursor:pointer}
@@ -130,11 +135,16 @@ function renderList(){const f=$('#filter').value.trim();const L=plants.filter(p=
  <small>${esc(p.family)} ・ ${p.reviewed?'<span class=ok>✓ 已審核</span>':'<span class=todo>待審核'+(p.warn?`（${p.warn} 項提醒）`:'')+'</span>'}</small></div></div>`).join('');
  document.querySelectorAll('.item').forEach(e=>e.onclick=()=>open(e.dataset.id))}
 async function open(id){if(dirty&&!confirm('尚未儲存，確定離開？'))return;cur=await api('/api/plant/'+id);dirty=false;pdfPage=cur.pdf.first;renderEdit();renderRef();renderList()}
-const F=[['name','名稱'],['aliases','別名（用、分隔）'],['scientific_name','學名'],['family','科別'],['collect_month','採集月份'],['ripe_color','熟果顏色'],['germination','催芽方式'],['storable','種子可保存'],['planting','種植方式'],['difficulty','發芽難易度']];
+const F=[['name','名稱'],['aliases','別名（用、分隔）'],['family','科別'],['collect_month','採集月份'],['ripe_color','熟果顏色'],['germination','催芽方式'],['storable','種子可保存'],['planting','種植方式'],['difficulty','發芽難易度'],['taiwanflora_url','台灣植物資訊整合查詢系統連結（留空則網站改用名稱搜尋）']];
+function mainName(n){return n.replace(/\s*[（(].*?[）)]\s*$/,'')}
+function lookupLinks(m){const s='https://tai2.ntu.edu.tw/search/1/'+encodeURIComponent(mainName(m.name));
+ const d=m.taiwanflora_url?`<a href="${esc(m.taiwanflora_url)}" target="_blank" rel="noopener noreferrer">🔗 開啟物種頁</a> ・ `:'';
+ return `${d}<a href="${esc(s)}" target="_blank" rel="noopener noreferrer">🔍 用名稱搜尋（多筆同名時在這裡挑，再把物種頁網址貼到上方欄位）</a>`}
 function renderEdit(){const m=cur.meta,w=cur.warnings;
  $('#edit').innerHTML=`<h2>${esc(m.id)} ${esc(m.name)}</h2>`+F.map(([k,l])=>{const v=k==='aliases'?(m.aliases||[]).join('、'):m[k]||'';
  return `<label>${l}</label><input type=text data-k="${k}" class="${w[k]?'warn':''}" value="${esc(v)}">${w[k]?`<div class=hint>⚠ ${esc(w[k])}</div>`:''}`}).join('')+
- `<label>照片（第一張為主圖）</label><div class="photos" id="photos"></div>
+ `<div class="ext">${lookupLinks(m)}</div>
+ <label>照片（第一張為主圖）</label><div class="photos" id="photos"></div>
  <div id="drop">拖曳圖片到這裡，或 <input type=file id="file" accept="image/*" multiple></div>
  <label>課程原文（可修正 OCR 錯字）</label><textarea id="body">${esc(cur.body)}</textarea>
  <div class="bar"><label style="margin:0;display:flex;gap:6px;align-items:center;color:var(--text)"><input type=checkbox id="rev" ${m.reviewed?'checked':''}> 已審核</label>
