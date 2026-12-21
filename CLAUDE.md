@@ -8,7 +8,7 @@
 
 # 植物名牌系統（QR code → 手機植物介紹頁）
 
-專案目標：盆栽名牌（5×3 cm，植物名稱＋QR code），掃描後開啟 GitHub Pages 上的植物介紹。
+專案目標：盆栽名牌（預設 4×1.8 cm＝40×18 mm，植物名稱＋QR code），掃描後開啟 GitHub Pages 上的植物介紹。
 網址：`https://daniel-gh.github.io/seed-bonsai/p/<編號>/`（設定在 `config.json`）。
 
 ## 目錄
@@ -27,7 +27,8 @@
 3. 審核：`python scripts/review.py` 開啟本機審核頁面 http://127.0.0.1:8765 ——
    左：植物清單與進度；中：欄位表單（有疑似 OCR 錯誤會標黃）、照片管理（可拖曳上傳／移除）、原文編輯、「已審核」勾選；右：對照原 PDF 頁面。儲存直接寫回 `plants/*.md`
 4. `python scripts/build_all.py`（預覽，含未審核）；正式上線用 `--published-only`（嚴格檢查、只輸出已審核）
-5. 部署：`git add .` → `git commit` → `git push`，Actions 自動部署到 GitHub Pages（約 1–2 分鐘）。列印 `labels/labels.pdf`（列印選「實際大小 100%」）
+5. 名牌：`python scripts/make_labels.py` 產生預設 40×18（`labels/labels.pdf`，每頁 75 張）；`--size 寬x高` 改尺寸（存成 `labels-寬x高.pdf`）；`--test-sizes` 產生 `labels/test-sizes.pdf` 尺寸測試頁（同頁多種尺寸，印出用手機實掃）
+6. 部署：`git add .` → `git commit` → `git push`，Actions 自動部署到 GitHub Pages（約 1–2 分鐘）。列印 `labels/labels.pdf`（列印選「實際大小 100%」）
    - 部署失敗時到 repo 的 Actions 看紅叉那步；若 `deploy-pages` 報「Fetching artifact metadata failed」是 GitHub 暫時性錯誤，按 Re-run all jobs 即可
    - 換圖後線上仍是舊圖：先確認 Actions 部署成功，再考慮瀏覽器快取（圖片快取 10 分鐘）；可用 curl 比對線上檔案 md5
 
@@ -39,3 +40,6 @@
 - 已知 OCR 問題：學名常缺空格或為空（使用者決定先忽略，名牌只印中文名）；「發芽難易度」是學習階段等級（研究所/博士班/大學/學士班/大班/中學/中班/小學/幼幼班），照原文保留，不是 OCR 錯誤；有些資料卡難易度本來就空白（如黃荊、海埔姜）。`check.py` 會警告
 - 同一植物在不同週重複出現時只保留編號較小的（已刪 042/043/045/066）；名牌 PDF 驗證 QR 請用 400 dpi 解碼（300 dpi 會漏掃）
 - 若 `labels/labels.pdf` 被開啟中無法覆寫，腳本會改存 `labels-HHMMSS.pdf`
+- 名牌尺寸：預設 40×18。QR 圖案固定約 13.5 mm（每格 0.41 mm），使用者實測 40×25 可掃；縮小的是上下空白，不是 QR。高度 < 23 mm 時不印 No.xxx（編號仍在 QR 網址內）；別名與科別維持上下兩行（使用者要求，不要併成一行）。不要為了縮小名牌而縮小 QR
+- 名牌文字置中要以「墨水實際範圍」計算（此中文字型：基線上 0.83、基線下 0.05 倍字級），且公式必須與 `draw_label` 的繪圖迴圈位移一致，不可用字型的 ascender/descender
+- 驗證名牌 QR 請用 600 dpi 以上解碼（pyzbar 在 300–500 dpi 常漏掃，非 QR 問題）；驗證張數要用實際名牌數，不要寫死分母
